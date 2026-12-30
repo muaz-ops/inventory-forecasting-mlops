@@ -1,6 +1,6 @@
 # Project Charter: AI-Powered Inventory Management System
 
-Owner: Muhammad Muaz | Version 1 | December 2026
+Owner: Muhammad Muaz | Version 1.1 | December 2026
 
 This is the Step 1 (problem and project planning) document. It is kept short on purpose. If something changes while building, update it and add a line to the change log at the bottom.
 
@@ -45,16 +45,16 @@ Every model score is paired with a result the shop owner cares about. Numeric ta
 ## 6. Data plan
 
 - A single setting, DATA_MODE, switches between synthetic and real data. Both use the same schema (see schema.md).
-- Build the synthetic generator first: about 12 months, weekday patterns, Ramadan and Eid increases, zero-stock days and random noise. It will be clearly disclosed in the report.
+- Build the synthetic generator first: about 2 years (2025–2026), so Ramadan and Eid appear in both years and holiday multipliers learned on 2025 can be tested on 2026, with weekday patterns, weather effects, promotions, Ramadan and Eid increases (capped at 2.5x combined), zero-stock days and random noise. It will be clearly disclosed in the report.
 - If a real shop file arrives, it is loaded in place of the synthetic data. Do not wait more than 3 to 5 days for it.
 - Days when stock was zero are marked, because zero sales on those days does not mean zero demand.
 
 ## 7. External data
 
 - **Weather:** Open-Meteo. Free for non-commercial use under 10,000 calls a day, no key. The site must show a "Weather data by Open-Meteo.com" link. A real shop using this for business would need a paid plan.
-- **Islamic dates (Ramadan, Eid):** Aladhan. Dates are sent as DD-MM-YYYY. Set the calendar method explicitly, because the default changed in 2025, and the adjustment option only works with the mathematical method. Moon sighting in Pakistan can differ from calculated dates, so a manual entry always wins over the API.
-- **Public holidays:** a local CSV filled in per year from the government's holiday notification. Nager.Date is not used for Pakistan.
-- All API responses are saved, so a run still works if the internet is down.
+- **Islamic dates (Ramadan, Eid):** Aladhan. Dates are sent as DD-MM-YYYY with calendar method set explicitly to UAQ (Umm al-Qura), because the default changed in 2025. Moon sighting in Pakistan can differ from calculated dates, so manual entries in `data/reference/manual_calendar.csv` always win over the API (approximate fallback dates are stored in `data/reference/islamic_events_fallback.csv`).
+- **Public holidays:** a local CSV (`data/raw/pk_holidays.csv`) filled in per year from the government's holiday notification. Nager.Date is not used for Pakistan.
+- All API responses are saved in `data/cache` (ignored by Git), so a run still works if the internet is down.
 
 ## 8. Constraints and non-goals
 
@@ -82,3 +82,4 @@ For every run the system records: code commit, data version, parameters, metrics
 ## Change log
 
 - v1, December 2026: first version.
+- v1.1, December 2026: updated Section 6 to 2 years of synthetic data (2025–2026) with weather, promotions and 2.5x seasonal cap; updated Section 7 to record Aladhan UAQ method, data/reference override/fallback files, data/raw/pk_holidays.csv and data/cache.

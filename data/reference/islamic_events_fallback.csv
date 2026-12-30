@@ -1,0 +1,10 @@
+event_name,start_date,end_date,note
+Ramadan,2025-03-02,2025-03-30,approximate - used only when the Aladhan API and its saved copy are missing
+Eid ul Fitr,2025-03-31,2025-04-02,approximate
+Eid ul Adha,2025-06-07,2025-06-09,approximate
+Ramadan,2026-02-19,2026-03-20,approximate
+Eid ul Fitr,2026-03-21,2026-03-23,matches the official 2026 holiday list
+Eid ul Adha,2026-05-27,2026-05-29,matches the official 2026 holiday list
+Ramadan,2027-02-09,2027-03-09,approximate - depends on moon sighting
+Eid ul Fitr,2027-03-10,2027-03-12,approximate - depends on moon sighting
+Eid ul Adha,2027-05-17,2027-05-19,approximate - depends on moon sighting

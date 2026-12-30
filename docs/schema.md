@@ -1,15 +1,16 @@
-# Database Schema v1
+# Database Schema v1.2
 
-Version 1 | December 2026
+Version 1.2 | December 2026
 
-This is the agreed list of tables and columns, so the website, the data loaders and the models use the same names. It is version 1, not frozen. When a column changes, update this file and add a line to the change log at the bottom.
+This is the agreed list of tables and columns, so the website, the data loaders and the models use the same names. It is not frozen. When a column changes, update this file and add a line to the change log at the bottom.
 
 ## Conventions
 
 - Names are lowercase with underscores.
 - Dates are stored as YYYY-MM-DD. Date and time values use Asia/Karachi.
 - Prices are in PKR. Quantities are whole units.
-- Works with SQLite or MySQL. The database is chosen with DATABASE_URL.
+- The database is chosen with DATABASE_URL. Only SQLite is implemented so far (MySQL can be added later).
+- Flags are 0 or 1, rain is 0 or more, and temp_max is not below temp_min. The database enforces these.
 
 ## products
 
@@ -19,7 +20,7 @@ This is the agreed list of tables and columns, so the website, the data loaders 
 | name | text | |
 | category | text | used by KNN and holiday multipliers |
 | unit_price | number | must be 0 or more |
-| pack_size | integer | used by KNN |
+| pack_size | integer | size in grams or millilitres, used by KNN |
 | supplier_lead_days | integer | days from order to delivery |
 | created_date | date | history length is counted from here |
 | is_active | integer | 1 or 0 |
@@ -76,11 +77,11 @@ Used to know how much stock is already on order, so the same reorder alert is no
 | holiday_name | text | |
 | is_ramadan | integer | 1 or 0 |
 | is_eid | integer | 1 or 0 |
-| hijri_date | text | |
+| hijri_date | text | optional, left empty for now |
 | source | text | api, csv or manual |
 | updated_at | datetime | |
 
-A row with source = manual is never overwritten by a data fetch.
+Where each day's values come from is stored in source, in this order of priority: manual (manual_calendar.csv), then csv (the public holiday file), then api (Aladhan). If Aladhan and its saved copy are both missing, the approximate dates from islamic_events_fallback.csv are used and the rows are marked csv. Manual entries are re-applied on every build, so a data fetch never overwrites them. In manual_calendar.csv a blank cell means keep the API value. If an Eid and a public holiday fall on the same day, both names are shown, joined by a slash.
 
 ## weather_daily
 
@@ -109,6 +110,8 @@ Primary key: weather_date + is_forecast. Open-Meteo uses the same variable names
 | method | text | regression, moving_average or knn |
 | is_low_confidence | integer | 1 for new products |
 
+Unique: run_id + product_id + target_date.
+
 ## product_status
 
 One row per product per run.
@@ -122,12 +125,14 @@ One row per product per run.
 | movement_class | text | fast, normal or stuck |
 | suggested_reorder_qty | integer | 0 or more, rounded up |
 
+Unique: run_id + product_id.
+
 ## alerts
 
 | Column | Type | Notes |
 |---|---|---|
 | alert_id | integer, primary key | |
-| run_id | integer | refers to pipeline_runs |
+| run_id | integer | refers to pipeline_runs, required |
 | product_id | integer | refers to products |
 | alert_type | text | stockout_risk, reorder, demand_spike, slow_stock or low_confidence |
 | severity | text | high, medium or low |
@@ -143,10 +148,10 @@ No new alert is created if the same type is already open for the same product.
 | Column | Type | Notes |
 |---|---|---|
 | run_id | integer, primary key | |
-| trigger | text | scheduled or manual |
+| triggered_by | text | scheduled or manual |
 | started_at | datetime | |
 | finished_at | datetime | |
-| status | text | success or failed |
+| status | text | running, success or failed |
 | code_commit | text | Git commit used |
 | data_mode | text | synthetic or real |
 | parameters_json | text | settings used |
@@ -157,7 +162,9 @@ No new alert is created if the same type is already open for the same product.
 
 Seed and input files use the same column names as the tables.
 
-- data/raw/products.csv, sales.csv, stock_log.csv, purchase_orders.csv
+- data/raw/products.csv, sales.csv, stock_log.csv, purchase_orders.csv (generated when DATA_MODE=synthetic, or your own files when DATA_MODE=real)
+- data/reference/manual_calendar.csv with columns: calendar_date, is_ramadan, is_eid, note. One row per day that you want to correct by hand, for example when the moon sighting in Pakistan differs from the API.
+- data/reference/islamic_events_fallback.csv with columns: event_name, start_date, end_date, note. Approximate Ramadan and Eid dates, used only when the API cannot be reached.
 - data/raw/pk_holidays.csv with columns: holiday_date, holiday_name, year_source. One row per date, filled each year from the government's holiday notification. Moon-dependent days (Eid, Ashura, Eid Milad-un-Nabi) are not kept here, they come from the Islamic calendar API or a manual entry.
 
 2026 fixed dates:
@@ -172,7 +179,7 @@ Seed and input files use the same column names as the tables.
 | 2026-11-09 | Allama Iqbal Day |
 | 2026-12-25 | Quaid-e-Azam Day / Christmas |
 
-Fill 2025 the same way from that year's notification, so the history is covered.
+The build prints a warning for any year in the data period that has no rows in pk_holidays.csv. 2025 is not filled yet. It only affects the public holiday flags, not Ramadan and Eid.
 
 ## Checks when data is loaded
 
@@ -180,8 +187,10 @@ Fill 2025 the same way from that year's notification, so the history is covered.
 - No duplicate product and date pairs in sales or stock_log.
 - Dates are valid and in the expected range.
 - Every product_id exists in products.
-- Files and tables have the required columns.
+- Files and tables have the required columns, and no required cell is empty.
 
 ## Change log
 
 - v1, December 2026: first version.
+- v1.1, December 2026: renamed pipeline_runs.trigger to triggered_by (trigger is a reserved word in SQL). hijri_date is optional. Added the two extra CSV files and the source priority rule for calendar_days.
+- v1.2, December 2026: pack_size now means size in grams or millilitres. pipeline_runs.status can be running. alerts.run_id is required. Added unique and check rules in the database. Moved the two reference CSV files to data/reference.
